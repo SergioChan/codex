@@ -19,6 +19,8 @@ use codex_protocol::models::ContentItem;
 use codex_protocol::models::FunctionCallOutputBody;
 use codex_protocol::models::ResponseInputItem;
 use codex_protocol::models::ResponseItem;
+use codex_protocol::permissions::FileSystemSandboxPolicy;
+use codex_protocol::permissions::NetworkSandboxPolicy;
 use codex_protocol::protocol::InitialHistory;
 use codex_protocol::protocol::RolloutItem;
 use pretty_assertions::assert_eq;
@@ -1022,6 +1024,9 @@ async fn build_agent_spawn_config_uses_turn_context_values() {
     turn.approval_policy
         .set(AskForApproval::OnRequest)
         .expect("approval policy set");
+    turn.file_system_sandbox_policy =
+        FileSystemSandboxPolicy::from(&SandboxPolicy::new_read_only_policy());
+    turn.network_sandbox_policy = NetworkSandboxPolicy::Restricted;
 
     let config = build_agent_spawn_config(&base_instructions, &turn).expect("spawn config");
     let mut expected = (*turn.config).clone();
@@ -1045,6 +1050,8 @@ async fn build_agent_spawn_config_uses_turn_context_values() {
         .sandbox_policy
         .set(turn.sandbox_policy.get().clone())
         .expect("sandbox policy set");
+    expected.permissions.file_system_sandbox_policy = turn.file_system_sandbox_policy.clone();
+    expected.permissions.network_sandbox_policy = turn.network_sandbox_policy;
     assert_eq!(config, expected);
 }
 
@@ -1073,6 +1080,9 @@ async fn build_agent_resume_config_clears_base_instructions() {
     turn.approval_policy
         .set(AskForApproval::OnRequest)
         .expect("approval policy set");
+    turn.file_system_sandbox_policy =
+        FileSystemSandboxPolicy::from(&SandboxPolicy::new_workspace_write_policy());
+    turn.network_sandbox_policy = NetworkSandboxPolicy::Restricted;
 
     let config = build_agent_resume_config(&turn, 0).expect("resume config");
 
@@ -1097,5 +1107,7 @@ async fn build_agent_resume_config_clears_base_instructions() {
         .sandbox_policy
         .set(turn.sandbox_policy.get().clone())
         .expect("sandbox policy set");
+    expected.permissions.file_system_sandbox_policy = turn.file_system_sandbox_policy.clone();
+    expected.permissions.network_sandbox_policy = turn.network_sandbox_policy;
     assert_eq!(config, expected);
 }
